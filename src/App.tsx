@@ -1,6 +1,6 @@
 import { CSSProperties, FormEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 
-type Screen = "sign-in" | "sign-up" | "admin" | "user";
+type Screen = "landing" | "sign-in" | "sign-up" | "admin" | "user";
 type AdminPage = "overview" | "pulse" | "radar" | "kudos" | "benefits";
 type UserPage = "home" | "send-kudos" | "recovery-benefits" | "profile";
 
@@ -207,19 +207,34 @@ function EyeIcon() {
   );
 }
 
-function AuthShell({ children }: { children: ReactNode }) {
+function AuthShell({
+  children,
+  onBackHome,
+}: {
+  children: ReactNode;
+  onBackHome: () => void;
+}) {
   return (
     <main className="auth-page">
-      <section className="auth-card">{children}</section>
+      <section className="auth-card">
+        <div className="auth-back-row">
+          <button type="button" className="auth-back-link" onClick={onBackHome}>
+            <span aria-hidden="true">&larr;</span> Kembali ke Beranda
+          </button>
+        </div>
+        {children}
+      </section>
     </main>
   );
 }
 
 function SignIn({
   onNavigate,
+  onBackHome,
   onLogin,
 }: {
   onNavigate: () => void;
+  onBackHome: () => void;
   onLogin: (username: string, password: string) => boolean;
 }) {
   const [username, setUsername] = useState("");
@@ -236,7 +251,7 @@ function SignIn({
   };
 
   return (
-    <AuthShell>
+    <AuthShell onBackHome={onBackHome}>
       <Logo variant="auth" />
       <div className="auth-heading">
         <h1>Welcome back</h1>
@@ -308,9 +323,11 @@ function SignIn({
 
 function SignUp({
   onNavigate,
+  onBackHome,
   onSignUp,
 }: {
   onNavigate: () => void;
+  onBackHome: () => void;
   onSignUp: (account: EmployeeProfile) => void;
 }) {
   const [form, setForm] = useState({
@@ -346,7 +363,7 @@ function SignUp({
   };
 
   return (
-    <AuthShell>
+    <AuthShell onBackHome={onBackHome}>
       <Logo variant="auth" />
       <div className="auth-heading compact">
         <h1>Create your account</h1>
@@ -422,6 +439,552 @@ function SignUp({
         </button>
       </p>
     </AuthShell>
+  );
+}
+
+function LandingFeatureIcon({ kind }: { kind: "mood" | "energy" | "kudos" | "benefits" | "radar" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {kind === "mood" && (
+        <>
+          <circle cx="12" cy="12" r="8.75" />
+          <path d="M8.8 14.2c.85 1.3 2 1.95 3.2 1.95s2.35-.65 3.2-1.95" />
+          <circle cx="9.2" cy="10" r="1" fill="currentColor" stroke="none" />
+          <circle cx="14.8" cy="10" r="1" fill="currentColor" stroke="none" />
+        </>
+      )}
+      {kind === "energy" && (
+        <>
+          <path d="M13.2 2.8 5.8 13.2h5.5l-1 8 7.9-10.6h-5.5l.5-7.8Z" />
+        </>
+      )}
+      {kind === "kudos" && (
+        <>
+          <path d="M8 21h8M12 17v4M7 3.5h10v4.8a5 5 0 0 1-10 0V3.5Z" />
+          <path d="M7 5.2H4.2v1.8a3.8 3.8 0 0 0 3.8 3.8M17 5.2h2.8v1.8A3.8 3.8 0 0 1 16 10.8" />
+        </>
+      )}
+      {kind === "benefits" && (
+        <>
+          <rect x="3.2" y="6.5" width="17.6" height="14" rx="2.2" />
+          <path d="M12 6.5v14M3.2 11.2h17.6" />
+          <path d="M8.6 6.5c-2.5 0-3.2-2.8 0-2.8 1.9 0 3.4 2.8 3.4 2.8M15.4 6.5c2.5 0 3.2-2.8 0-2.8-1.9 0-3.4 2.8-3.4 2.8" />
+        </>
+      )}
+      {kind === "radar" && (
+        <>
+          <circle cx="12" cy="12" r="8.75" />
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="m12 12 5.9-5.9" />
+          <circle cx="15.2" cy="8.8" r="1.3" fill="currentColor" stroke="none" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function LandingCheckIcon() {
+  return (
+    <svg className="landing-check-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="9" />
+      <path d="m6.4 10.2 2.4 2.4 4.9-5" />
+    </svg>
+  );
+}
+
+function LandingPage({
+  onOpenSignIn,
+  onOpenSignUp,
+}: {
+  onOpenSignIn: () => void;
+  onOpenSignUp: () => void;
+}) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const gaugeUid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const heroGaugeId = `landing-gauge-${gaugeUid}`;
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 960) {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const scrollToSection = (sectionId: string) => {
+    setMobileNavOpen(false);
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const features: {
+    kind: "mood" | "energy" | "kudos" | "benefits" | "radar";
+    tag: string;
+    title: string;
+    description: string;
+  }[] = [
+    {
+      kind: "mood",
+      tag: "10s · 100% Anonim",
+      title: "Daily Mood Check-in",
+      description:
+        "Pemantauan suasana hati harian karyawan secara singkat (10 detik) dengan perlindungan privasi 100% anonim.",
+    },
+    {
+      kind: "energy",
+      tag: "Early Fatigue Signal",
+      title: "Energy Level",
+      description:
+        "Pengukuran tingkat energi harian untuk membaca pola kelelahan kerja tim lebih awal sebelum terjadi burnout.",
+    },
+    {
+      kind: "kudos",
+      tag: "+150 / +250 / +500 pts",
+      title: "Send Kudos",
+      description:
+        "Apresiasi instan antar-rekan kerja dengan pilihan lencana penghargaan dan poin apresiasi (+150 / +250 / +500 pts).",
+    },
+    {
+      kind: "benefits",
+      tag: "Wellness Rewards",
+      title: "Recovery Benefits",
+      description:
+        "Penukaran poin reward menjadi fasilitas pemulihan nyata: tambahan cuti istirahat, sesi konseling psikolog, dan voucher kebugaran.",
+    },
+    {
+      kind: "radar",
+      tag: "Min. 5 Responden · AI",
+      title: "Team Pulse & Burnout Radar",
+      description:
+        "Dasbor analitik agregat per divisi (minimal 5 responden) dengan prediksi tren risiko burnout berbasis AI.",
+    },
+  ];
+
+  return (
+    <div className="landing-shell">
+      <header className="landing-header">
+        <div className="landing-container landing-navbar">
+          <button
+            type="button"
+            className="landing-brand-btn"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="BoostMind Beranda"
+          >
+            <Logo />
+          </button>
+
+          <nav className="landing-nav-links" aria-label="Navigasi Utama">
+            <button type="button" onClick={() => scrollToSection("tentang-boostmind")}>
+              Tentang BoostMind
+            </button>
+            <button type="button" onClick={() => scrollToSection("fitur")}>
+              Fitur
+            </button>
+            <button type="button" onClick={() => scrollToSection("paket-harga")}>
+              Paket Harga
+            </button>
+          </nav>
+
+          <div className="landing-nav-actions">
+            <button type="button" className="landing-secondary-btn nav-size" onClick={onOpenSignIn}>
+              Sign In
+            </button>
+            <button type="button" className="landing-primary-btn nav-size" onClick={onOpenSignUp}>
+              Uji Coba Gratis 30 Hari
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="landing-mobile-toggle"
+            aria-label={mobileNavOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen((current) => !current)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              {mobileNavOpen ? (
+                <path d="M6 6l12 12M18 6 6 18" />
+              ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              )}
+            </svg>
+          </button>
+        </div>
+
+        {mobileNavOpen && (
+          <div className="landing-mobile-menu">
+            <nav aria-label="Navigasi Mobile" className="landing-mobile-links">
+              <button type="button" onClick={() => scrollToSection("tentang-boostmind")}>
+                Tentang BoostMind
+              </button>
+              <button type="button" onClick={() => scrollToSection("fitur")}>
+                Fitur
+              </button>
+              <button type="button" onClick={() => scrollToSection("paket-harga")}>
+                Paket Harga
+              </button>
+            </nav>
+            <div className="landing-mobile-actions">
+              <button
+                type="button"
+                className="landing-secondary-btn"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onOpenSignIn();
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className="landing-primary-btn"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onOpenSignUp();
+                }}
+              >
+                Uji Coba Gratis 30 Hari
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main>
+        <section id="tentang-boostmind" className="landing-hero">
+          <div className="landing-container landing-hero-grid">
+            <div className="landing-hero-copy">
+              <div className="landing-eyebrow-badge">
+                <span className="landing-eyebrow-dot" aria-hidden="true" />
+                <span>WELLNESS AND APPRECIATION</span>
+              </div>
+              <h1>Because a happy team starts with a healthy workplace.</h1>
+              <p className="landing-hero-description">
+                BoostMind adalah platform digital HR berbasis Artificial Intelligence (AI) untuk
+                deteksi dini risiko burnout dan membangun budaya apresiasi rekan kerja secara
+                real-time, anonim, dan terintegrasi dengan kanal kerja sehari-hari.
+              </p>
+              <div className="landing-hero-ctas">
+                <button type="button" className="landing-primary-btn hero-size" onClick={onOpenSignUp}>
+                  Mulai Uji Coba Gratis 30 Hari
+                </button>
+                <button
+                  type="button"
+                  className="landing-secondary-btn hero-size"
+                  onClick={onOpenSignIn}
+                >
+                  Masuk ke Workspace
+                </button>
+              </div>
+              <div className="landing-trust-pills" aria-label="Keunggulan privasi dan integrasi">
+                <span>
+                  <LandingCheckIcon /> Privasi 100% Anonim
+                </span>
+                <span>
+                  <LandingCheckIcon /> Agregasi Min. 5 Responden
+                </span>
+                <span>
+                  <LandingCheckIcon /> Slack &amp; Microsoft Teams
+                </span>
+              </div>
+            </div>
+
+            <div className="landing-hero-visual" aria-label="Pratinjau Dasbor BoostMind">
+              <div className="landing-preview-shell">
+                <div className="landing-preview-topbar">
+                  <div className="landing-window-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <span className="landing-preview-chip">
+                    <span className="pulse-dot" /> Live AI Workplace Pulse
+                  </span>
+                </div>
+
+                <div className="landing-preview-gauge-card">
+                  <div className="landing-preview-card-head">
+                    <div>
+                      <span className="eyebrow">WELLNESS SCORE</span>
+                      <h2>Team Burnout Risk Index</h2>
+                    </div>
+                    <span className="landing-anon-pill">n &ge; 5 Anonim</span>
+                  </div>
+
+                  <div className="landing-gauge-body">
+                    <div className="landing-gauge-arc">
+                      <svg viewBox="0 0 260 135" className="gauge" aria-hidden="true">
+                        <defs>
+                          <linearGradient id={heroGaugeId} x1="0" x2="1">
+                            <stop offset="0" stopColor="#1FB6AA" />
+                            <stop offset="1" stopColor="#169893" />
+                          </linearGradient>
+                        </defs>
+                        <path className="gauge-bg" d="M35 122 A95 95 0 0 1 225 122" />
+                        <path
+                          className="gauge-value"
+                          style={{ stroke: `url(#${heroGaugeId})` }}
+                          d="M35 122 A95 95 0 0 1 225 122"
+                        />
+                        <circle
+                          cx="130"
+                          cy="122"
+                          r="7"
+                          fill="#fff"
+                          stroke="#169893"
+                          strokeWidth="5"
+                        />
+                      </svg>
+                      <strong className="gauge-safe-label">Safe-range</strong>
+                    </div>
+                    <span className="gauge-subtitle">Low to Moderate Risk</span>
+                  </div>
+
+                  <div className="landing-gauge-metrics">
+                    <div>
+                      <span>Average Fatigue</span>
+                      <strong>24%</strong>
+                    </div>
+                    <div>
+                      <span>Weekly Trend</span>
+                      <strong className="teal-stat">&darr; 4.2% membaik</strong>
+                    </div>
+                    <div>
+                      <span>Partisipasi</span>
+                      <strong>94% aktif</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="landing-ai-banner">
+                  <span className="landing-ai-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z" />
+                      <path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z" />
+                    </svg>
+                  </span>
+                  <p>
+                    <strong>AI Early Detection:</strong> Energi divisi Engineering stabil minggu
+                    ini; tidak ditemukan lonjakan kelelahan kerja berlebih.
+                  </p>
+                </div>
+
+                <div className="landing-preview-kudos">
+                  <div className="landing-kudos-header">
+                    <span className="eyebrow">PEER KUDOS HIGHLIGHTS</span>
+                    <span className="landing-points-pill">850 pts tersedia</span>
+                  </div>
+                  <div className="landing-kudos-list">
+                    <div className="landing-kudos-row">
+                      <span className="person-avatar landing-avatar">AR</span>
+                      <div className="landing-kudos-text">
+                        <strong>Nadia &rarr; Arif Rahman</strong>
+                        <small>Problem Solver · Kolaborasi rilis sprint tepat waktu</small>
+                      </div>
+                      <span className="landing-kudos-pts">+250 pts</span>
+                    </div>
+                    <div className="landing-kudos-row">
+                      <span className="person-avatar landing-avatar navy">SL</span>
+                      <div className="landing-kudos-text">
+                        <strong>Bima &rarr; Sinta Lestari</strong>
+                        <small>Empathy Star · Mendukung onboarding anggota baru</small>
+                      </div>
+                      <span className="landing-kudos-pts">+500 pts</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="fitur" className="landing-features-section">
+          <div className="landing-container">
+            <div className="landing-section-header">
+              <span className="landing-section-eyebrow">PLATFORM CAPABILITIES</span>
+              <h2>Fitur Utama yang Ditawarkan</h2>
+              <p>
+                Dirancang menyeluruh untuk menjaga keseimbangan energi tim sekaligus menumbuhkan
+                budaya apresiasi yang terukur setiap hari.
+              </p>
+            </div>
+
+            <div className="landing-features-grid">
+              {features.map((feature, index) => (
+                <article className="landing-feature-card" key={feature.title}>
+                  <div className="landing-feature-top">
+                    <span className="landing-feature-icon">
+                      <LandingFeatureIcon kind={feature.kind} />
+                    </span>
+                    <span className="landing-feature-step">0{index + 1}</span>
+                  </div>
+                  <span className="landing-feature-tag">{feature.tag}</span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="paket-harga" className="landing-pricing-section">
+          <div className="landing-container">
+            <div className="landing-section-header">
+              <span className="landing-section-eyebrow">SUBSCRIPTION PLANS</span>
+              <h2>Paket Langganan</h2>
+              <p>
+                Pilih skala implementasi BoostMind yang paling sesuai dengan kebutuhan tim dan
+                organisasi Anda.
+              </p>
+            </div>
+
+            <div className="landing-pricing-grid">
+              <article className="landing-pricing-card">
+                <div className="landing-pricing-top">
+                  <div className="landing-tier-row">
+                    <h3>Starter</h3>
+                    <span className="landing-trial-badge">Uji Coba Gratis 30 Hari</span>
+                  </div>
+                  <div className="landing-price-block">
+                    <strong className="landing-price-amount">Rp25.000</strong>
+                    <span className="landing-price-period">per karyawan per bulan</span>
+                  </div>
+                  <p className="landing-tier-summary">
+                    Check-in suasana hati harian dan pengiriman poin apresiasi dasar
+                  </p>
+                  <ul className="landing-tier-list">
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Daily Mood &amp; Energy Check-in 100% anonim</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Pengiriman Peer Kudos &amp; poin apresiasi dasar</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Ringkasan kesejahteraan tim mingguan</span>
+                    </li>
+                  </ul>
+                </div>
+                <button type="button" className="landing-outline-cta" onClick={onOpenSignUp}>
+                  Coba Gratis 30 Hari
+                </button>
+              </article>
+
+              <article className="landing-pricing-card featured">
+                <div className="landing-popular-ribbon">Paling Populer</div>
+                <div className="landing-pricing-top">
+                  <div className="landing-tier-row">
+                    <h3>Growth</h3>
+                    <span className="landing-recommended-pill">Recommended</span>
+                  </div>
+                  <div className="landing-price-block">
+                    <strong className="landing-price-amount">Rp45.000</strong>
+                    <span className="landing-price-period">per karyawan per bulan</span>
+                  </div>
+                  <p className="landing-tier-summary">
+                    Seluruh fitur Starter, ditambah peringatan dini burnout berbasis AI, integrasi
+                    Slack atau Microsoft Teams, dan akses penuh katalog benefit
+                  </p>
+                  <ul className="landing-tier-list">
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Seluruh fitur pada paket Starter</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Peringatan dini risiko burnout berbasis AI</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Integrasi langsung Slack atau Microsoft Teams</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Akses penuh katalog Recovery Benefits</span>
+                    </li>
+                  </ul>
+                </div>
+                <button type="button" className="landing-primary-btn full-width" onClick={onOpenSignUp}>
+                  Pilih Paket Growth
+                </button>
+              </article>
+
+              <article className="landing-pricing-card">
+                <div className="landing-pricing-top">
+                  <div className="landing-tier-row">
+                    <h3>Enterprise</h3>
+                    <span className="landing-corp-badge">Korporasi</span>
+                  </div>
+                  <div className="landing-price-block">
+                    <strong className="landing-price-amount custom">Harga khusus korporasi</strong>
+                    <span className="landing-price-period">
+                      Disesuaikan untuk skala multi-divisi &amp; enterprise
+                    </span>
+                  </div>
+                  <p className="landing-tier-summary">
+                    Dasbor analitik lintas divisi, integrasi sistem HR penuh, dan kuota sesi
+                    konseling psikolog profesional
+                  </p>
+                  <ul className="landing-tier-list">
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Dasbor analitik agregat lintas divisi &amp; entitas</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Integrasi sistem HRIS &amp; SSO perusahaan penuh</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>Kuota terjadwal sesi konseling psikolog profesional</span>
+                    </li>
+                  </ul>
+                </div>
+                <button type="button" className="landing-outline-cta" onClick={onOpenSignUp}>
+                  Hubungi Tim Kami
+                </button>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <div className="landing-container landing-footer-inner">
+          <div className="landing-footer-brand">
+            <Logo inverse />
+            <p className="landing-footer-tagline">
+              WELLNESS AND APPRECIATION — Because a happy team starts with a healthy workplace.
+            </p>
+          </div>
+
+          <nav className="landing-footer-links" aria-label="Tautan Footer">
+            <button type="button" onClick={() => scrollToSection("tentang-boostmind")}>
+              Tentang BoostMind
+            </button>
+            <button type="button" onClick={() => scrollToSection("fitur")}>
+              Fitur
+            </button>
+            <button type="button" onClick={() => scrollToSection("paket-harga")}>
+              Paket Harga
+            </button>
+            <button type="button" className="landing-footer-signin" onClick={onOpenSignIn}>
+              Sign In
+            </button>
+          </nav>
+        </div>
+        <div className="landing-container landing-footer-bottom">
+          <span>&copy; {new Date().getFullYear()} BoostMind. All rights reserved.</span>
+          <span>AI HR Wellness &amp; Peer Appreciation Platform</span>
+        </div>
+      </footer>
+    </div>
   );
 }
 
@@ -3221,7 +3784,7 @@ function EmployeeDashboard({
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("sign-in");
+  const [screen, setScreen] = useState<Screen>("landing");
   const [accounts, setAccounts] = useState<EmployeeProfile[]>([]);
   const [activeEmployee, setActiveEmployee] = useState<EmployeeProfile>({
     fullName: "User",
@@ -3352,21 +3915,35 @@ export default function App() {
     return voucher;
   };
 
+  const openScreen = (nextScreen: Screen) => {
+    setScreen(nextScreen);
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  };
+
+  if (screen === "landing") {
+    return (
+      <LandingPage
+        onOpenSignIn={() => openScreen("sign-in")}
+        onOpenSignUp={() => openScreen("sign-up")}
+      />
+    );
+  }
   if (screen === "sign-up") {
     return (
       <SignUp
-        onNavigate={() => setScreen("sign-in")}
+        onNavigate={() => openScreen("sign-in")}
+        onBackHome={() => openScreen("landing")}
         onSignUp={(account) => {
           setAccounts((current) => [...current, account]);
           setActiveEmployee(account);
           setUserPoints(850);
-          setScreen("user");
+          openScreen("user");
         }}
       />
     );
   }
   if (screen === "admin") {
-    return <AdminDashboard kudosFeed={kudosFeed} onSignOut={() => setScreen("sign-in")} />;
+    return <AdminDashboard kudosFeed={kudosFeed} onSignOut={() => openScreen("sign-in")} />;
   }
   if (screen === "user") {
     return (
@@ -3379,9 +3956,15 @@ export default function App() {
         onSubmitCheckIn={handleCheckIn}
         onSendKudos={handleSendKudos}
         onRedeem={handleRedeemReward}
-        onSignOut={() => setScreen("sign-in")}
+        onSignOut={() => openScreen("sign-in")}
       />
     );
   }
-  return <SignIn onNavigate={() => setScreen("sign-up")} onLogin={login} />;
+  return (
+    <SignIn
+      onNavigate={() => openScreen("sign-up")}
+      onBackHome={() => openScreen("landing")}
+      onLogin={login}
+    />
+  );
 }
